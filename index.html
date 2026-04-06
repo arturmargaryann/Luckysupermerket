@@ -1,561 +1,983 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucky Supermarket — Self Checkout</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:#0B0F1A;font-family:system-ui,sans-serif;overflow:hidden}
-#root{width:100%;height:700px;overflow:hidden}
+html,body{width:100%;height:100%;overflow:hidden;touch-action:manipulation}
+body{background:#0B0F1A;font-family:'Inter',sans-serif}
+#app{width:100%;height:100vh;position:relative;overflow:hidden}
+
+/* SCREENS */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:14px;z-index:10}
+.screen.active{display:flex}
+
+/* BACKGROUND */
+.bg-glow{position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 20% 20%,rgba(212,160,23,0.07),transparent 60%),radial-gradient(ellipse 60% 70% at 80% 80%,rgba(21,101,192,0.06),transparent 60%);pointer-events:none;z-index:0}
+
+/* LOGO */
+.logo-row{display:flex;align-items:center;gap:12px}
+.logo-star{font-size:36px;animation:spinStar 12s linear infinite;display:block}
+@keyframes spinStar{to{transform:rotate(360deg)}}
+.logo-text h1{font-size:28px;font-weight:900;background:linear-gradient(135deg,#F5C518,#D4A017);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-family:'Nunito',sans-serif;letter-spacing:-0.5px}
+.logo-text p{font-size:11px;color:rgba(255,255,255,0.35);letter-spacing:1.5px;text-transform:uppercase}
+
+/* LANG TOGGLE */
+.lang-toggle{display:flex;gap:6px}
+.lang-btn{padding:6px 16px;border-radius:50px;border:1.5px solid rgba(255,255,255,0.2);background:transparent;color:rgba(255,255,255,0.5);font-size:13px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;transition:all .2s}
+.lang-btn.active{background:rgba(212,160,23,0.2);border-color:#F5C518;color:#F5C518}
+
+/* PROMO SLIDER */
+.promo-slider{width:100%;max-width:520px;border-radius:16px;overflow:hidden;border:1px solid rgba(212,160,23,0.2);height:82px;position:relative;flex-shrink:0}
+.promo-slide{position:absolute;inset:0;display:flex;align-items:center;gap:16px;padding:16px 20px;opacity:0;transition:opacity .5s;pointer-events:none}
+.promo-slide.active{opacity:1}
+.promo-icon{font-size:38px;flex-shrink:0;position:relative;z-index:1}
+.promo-content h3{font-size:15px;font-weight:800;color:#F5C518;margin-bottom:3px;font-family:'Nunito',sans-serif;position:relative;z-index:1}
+.promo-content p{font-size:12px;color:rgba(255,255,255,0.6);position:relative;z-index:1}
+.promo-dots{display:flex;gap:6px;justify-content:center}
+.promo-dot{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,0.2);transition:all .3s;cursor:pointer}
+.promo-dot.active{width:18px;background:#F5C518}
+
+/* QUESTION BOX */
+.question-box{width:100%;max-width:520px;background:#141928;border:1px solid rgba(212,160,23,0.25);border-radius:20px;padding:26px 30px;text-align:center}
+.question-box h2{font-size:19px;font-weight:800;color:#fff;margin-bottom:5px;font-family:'Nunito',sans-serif}
+.question-box p{font-size:13px;color:rgba(255,255,255,0.4);margin-bottom:22px}
+.question-btns{display:flex;gap:14px;justify-content:center}
+
+/* BUTTONS */
+.btn-gold{background:linear-gradient(135deg,#D4A017,#F5C518);color:#000;font-size:15px;font-weight:900;padding:14px 36px;border-radius:50px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;box-shadow:0 6px 24px rgba(212,160,23,0.35);transition:transform .15s,filter .15s}
+.btn-gold:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.btn-gold:active{transform:scale(.96)}
+.btn-ghost{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.65);font-size:15px;font-weight:700;padding:14px 36px;border-radius:50px;border:1.5px solid rgba(255,255,255,0.2);cursor:pointer;font-family:'Nunito',sans-serif;transition:all .15s}
+.btn-ghost:hover{background:rgba(255,255,255,0.12);color:#fff}
+.btn-ghost:active{transform:scale(.96)}
+.btn-green{background:linear-gradient(135deg,#1B5E20,#2E7D32);color:#fff;font-size:15px;font-weight:900;padding:14px;border-radius:50px;border:none;cursor:pointer;width:100%;font-family:'Nunito',sans-serif;box-shadow:0 4px 18px rgba(46,125,50,0.3);transition:all .15s}
+.btn-green:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.btn-green:active{transform:scale(.97)}
+.btn-back{background:transparent;border:1.5px solid rgba(255,255,255,0.15);border-radius:50px;color:rgba(255,255,255,0.4);font-size:13px;cursor:pointer;padding:9px 24px;font-family:'Inter',sans-serif;transition:all .15s;margin-top:6px;width:100%}
+.btn-back:hover{border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.7)}
+.btn-back-white{background:transparent;border:1.5px solid #DDD;border-radius:50px;color:#888;font-size:13px;cursor:pointer;padding:9px 24px;font-family:'Inter',sans-serif;transition:all .15s;margin-top:8px;width:100%}
+.btn-back-white:hover{background:#F5F5F5;color:#555}
+
+/* CARD VISUAL */
+.card-visual{width:250px;height:158px;border-radius:16px;background:linear-gradient(135deg,#0f1e3a,#1a2f5a,#0a1428);border:1.5px solid rgba(212,160,23,0.4);position:relative;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,0.5);flex-shrink:0}
+.card-visual::after{content:'⭐ LUCKY';position:absolute;top:14px;right:16px;font-size:12px;font-weight:900;color:#F5C518;font-family:'Nunito',sans-serif}
+.card-chip{width:40px;height:30px;background:linear-gradient(135deg,#D4A017,#F5C518);border-radius:5px;position:absolute;top:22px;left:20px}
+.card-chip::after{content:'';position:absolute;inset:4px;border:1px solid rgba(0,0,0,0.2);border-radius:2px}
+.card-number{position:absolute;bottom:28px;left:20px;font-size:14px;letter-spacing:4px;color:rgba(255,255,255,0.5);font-family:monospace}
+.card-label{position:absolute;bottom:12px;left:20px;font-size:9px;letter-spacing:2px;color:rgba(255,255,255,0.25);text-transform:uppercase}
+.laser-line{position:absolute;width:100%;height:2px;background:linear-gradient(90deg,transparent,rgba(229,57,53,0.85),transparent);animation:laserMove 2s ease-in-out infinite;left:0}
+@keyframes laserMove{0%,100%{top:15%}50%{top:82%}}
+
+/* NUMPAD */
+.np-display{width:100%;max-width:330px;padding:14px;background:rgba(0,0,0,0.35);border-radius:12px;border:2px solid rgba(255,255,255,0.15);text-align:center;font-size:22px;font-weight:800;color:#fff;letter-spacing:5px;min-height:56px;display:flex;align-items:center;justify-content:center;font-family:'Nunito',sans-serif;transition:border-color .2s}
+.np-display.has-value{border-color:rgba(212,160,23,0.5);color:#F5C518}
+.numpad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:330px}
+.numpad-key{padding:15px;font-size:20px;font-weight:900;border-radius:12px;border:1.5px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#fff;cursor:pointer;text-align:center;user-select:none;font-family:'Nunito',sans-serif;transition:all .12s}
+.numpad-key:hover{background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.2)}
+.numpad-key:active{background:rgba(255,255,255,0.22);transform:scale(.91)}
+.numpad-key.key-del{color:#EF9A9A;border-color:rgba(239,154,154,0.2)}
+.numpad-key.key-ok{background:linear-gradient(135deg,#1B5E20,#2E7D32);border-color:#43A047;font-size:14px}
+.numpad-key.key-ok:hover{filter:brightness(1.1)}
+
+/* CUSTOMER CARD */
+.customer-card{width:100%;max-width:430px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,0.45)}
+.customer-header{padding:24px 24px 18px;background:linear-gradient(135deg,#0a1428,#0f2050);text-align:center}
+.tier-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(212,160,23,0.2);border:1px solid rgba(212,160,23,0.4);border-radius:50px;padding:5px 14px;font-size:12px;color:#F5C518;font-weight:800;margin-bottom:12px;font-family:'Nunito',sans-serif;letter-spacing:.3px}
+.customer-avatar{width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,#D4A017,#F5C518);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 10px;box-shadow:0 4px 20px rgba(212,160,23,0.4)}
+.customer-name{font-size:21px;font-weight:900;color:#fff;margin-bottom:2px;font-family:'Nunito',sans-serif}
+.customer-id{font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:.5px}
+.points-row{display:inline-flex;align-items:center;gap:8px;background:rgba(212,160,23,0.15);border:1px solid rgba(212,160,23,0.3);border-radius:50px;padding:6px 16px;margin-top:10px}
+.points-row span{font-size:14px;font-weight:800;color:#F5C518;font-family:'Nunito',sans-serif}
+.customer-body{padding:18px 22px 22px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.info-cell{background:#F8F9FA;border-radius:12px;padding:10px 14px;border:1px solid #ECEDEF}
+.info-cell .label{font-size:10px;color:#9E9E9E;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.info-cell .value{font-size:13px;font-weight:700;color:#1A1A2E}
+
+/* SCAN SCREEN */
+#scan-screen{padding:0;align-items:stretch;justify-content:flex-start}
+.scan-container{width:100%;height:100%;display:flex;flex-direction:column}
+.scan-topbar{display:flex;align-items:center;justify-content:space-between;padding:11px 18px;background:rgba(11,15,26,0.97);border-bottom:1px solid rgba(255,255,255,0.1);flex-shrink:0}
+.scan-topbar-logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900;color:#F5C518;font-family:'Nunito',sans-serif}
+.scan-topbar-customer{display:flex;align-items:center;gap:8px;background:rgba(212,160,23,0.1);border:1px solid rgba(212,160,23,0.2);border-radius:50px;padding:5px 14px;font-size:13px;color:#F5C518;font-weight:700;font-family:'Nunito',sans-serif}
+.scan-body{flex:1;display:flex;overflow:hidden;min-height:0}
+.scan-left{flex:1;display:flex;flex-direction:column;padding:14px;gap:12px;border-right:1px solid rgba(255,255,255,0.1);overflow:hidden}
+.scan-right{width:200px;display:flex;flex-direction:column;padding:14px;gap:10px;flex-shrink:0}
+.section-label{font-size:11px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:.8px}
+.input-row{display:flex;gap:8px}
+.barcode-input{flex:1;padding:11px 14px;font-size:15px;border-radius:10px;border:2px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;outline:none;font-family:'Inter',sans-serif;transition:border-color .2s}
+.barcode-input:focus{border-color:#F5C518;background:rgba(255,255,255,0.09)}
+.barcode-input::placeholder{color:rgba(255,255,255,0.3)}
+.add-item-btn{padding:11px 16px;border-radius:10px;border:none;background:linear-gradient(135deg,#D4A017,#F5C518);color:#000;font-weight:900;font-size:16px;cursor:pointer;flex-shrink:0;transition:all .15s}
+.add-item-btn:hover{filter:brightness(1.08)}
+.add-item-btn:active{transform:scale(.92)}
+.items-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+.items-list::-webkit-scrollbar{width:3px}
+.items-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:2px}
+.item-card{display:flex;align-items:center;gap:10px;background:#1C2436;border-radius:10px;padding:11px 13px;border:1px solid rgba(255,255,255,0.08)}
+.item-card:hover{border-color:rgba(255,255,255,0.15)}
+.item-icon{font-size:24px;width:32px;text-align:center;flex-shrink:0}
+.item-info{flex:1;min-width:0}
+.item-name{font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-barcode{font-size:10px;color:rgba(255,255,255,0.3);font-family:monospace}
+.qty-control{display:flex;align-items:center;gap:5px}
+.qty-btn{width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.2);background:transparent;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;transition:all .12s}
+.qty-btn:hover{background:rgba(255,255,255,0.15)}
+.qty-btn:active{transform:scale(.85)}
+.qty-number{font-size:13px;font-weight:900;color:#fff;min-width:22px;text-align:center;font-family:'Nunito',sans-serif}
+.item-price{font-size:13px;font-weight:800;color:#F5C518;min-width:60px;text-align:right;font-family:'Nunito',sans-serif}
+.item-delete{font-size:20px;color:rgba(255,255,255,0.25);cursor:pointer;padding:0 4px;line-height:1;flex-shrink:0;transition:color .15s}
+.item-delete:hover{color:#EF5350}
+.empty-cart{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;color:rgba(255,255,255,0.25);text-align:center}
+.empty-cart-icon{font-size:48px;opacity:.4}
+.receipt-panel{flex:1;background:#232D42;border-radius:10px;padding:10px;overflow-y:auto;min-height:0;border:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:5px}
+.receipt-panel::-webkit-scrollbar{width:2px}
+.receipt-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15)}
+.receipt-title{font-size:10px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+.receipt-item{display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,0.65);gap:4px}
+.receipt-item span:last-child{flex-shrink:0;font-weight:700;font-family:'Nunito',sans-serif}
+.receipt-divider{height:1px;background:rgba(255,255,255,0.1);margin:4px 0}
+.receipt-total{display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#F5C518;font-family:'Nunito',sans-serif}
+.total-box{background:rgba(212,160,23,0.1);border:1px solid rgba(212,160,23,0.2);border-radius:10px;padding:10px 12px;text-align:center;flex-shrink:0}
+.total-label{font-size:10px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px}
+.total-amount{font-size:22px;font-weight:900;color:#F5C518;font-family:'Nunito',sans-serif}
+.finish-btn{padding:13px;background:linear-gradient(135deg,#1B5E20,#2E7D32);color:#fff;font-size:13px;font-weight:900;border-radius:10px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;box-shadow:0 4px 14px rgba(46,125,50,.3);transition:all .15s;flex-shrink:0}
+.finish-btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.finish-btn:disabled{opacity:.35;cursor:not-allowed}
+.cancel-btn{padding:7px;font-size:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:rgba(255,255,255,0.3);cursor:pointer;flex-shrink:0;transition:all .15s;font-family:'Inter',sans-serif}
+.cancel-btn:hover{color:#EF5350;border-color:rgba(239,83,80,0.3)}
+
+/* PAYMENT */
+.payment-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;max-width:460px}
+.payment-title{font-size:26px;font-weight:900;color:#fff;text-align:center;font-family:'Nunito',sans-serif}
+.payment-subtitle{font-size:13px;color:rgba(255,255,255,0.35);text-align:center;margin-top:-10px}
+.payment-amount{font-size:52px;font-weight:900;color:#F5C518;letter-spacing:-2px;font-family:'Nunito',sans-serif;text-shadow:0 0 40px rgba(212,160,23,0.3)}
+.payment-methods{display:flex;flex-direction:column;gap:12px;width:100%}
+.payment-method{display:flex;align-items:center;gap:16px;padding:18px 22px;border-radius:16px;border:1.5px solid rgba(255,255,255,0.1);background:#141928;cursor:pointer;transition:all .2s}
+.payment-method:hover{background:#1C2436;transform:translateX(4px)}
+.payment-method:active{transform:scale(.98)}
+.payment-method.method-lucky{border-color:rgba(212,160,23,0.3);background:rgba(212,160,23,0.06)}
+.payment-method.method-lucky:hover{border-color:#F5C518;background:rgba(212,160,23,0.13)}
+.payment-method.method-idram{border-color:rgba(106,27,154,0.3);background:rgba(106,27,154,0.06)}
+.payment-method.method-idram:hover{border-color:#AB47BC;background:rgba(106,27,154,0.13)}
+.payment-method.method-card{border-color:rgba(13,71,161,0.3);background:rgba(13,71,161,0.06)}
+.payment-method.method-card:hover{border-color:#42A5F5;background:rgba(21,101,192,0.12)}
+.pm-icon-box{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
+.method-lucky .pm-icon-box{background:rgba(212,160,23,0.15)}
+.method-idram .pm-icon-box{background:rgba(106,27,154,0.15)}
+.method-card .pm-icon-box{background:rgba(13,71,161,0.15)}
+.pm-info{flex:1}
+.pm-name{font-size:16px;font-weight:800;color:#fff;font-family:'Nunito',sans-serif;margin-bottom:2px}
+.method-lucky .pm-name{color:#F5C518}
+.method-idram .pm-name{color:#CE93D8}
+.method-card .pm-name{color:#90CAF9}
+.pm-desc{font-size:12px;color:rgba(255,255,255,0.35)}
+.pm-arrow{font-size:22px;color:rgba(255,255,255,0.3)}
+
+/* WAITING */
+.waiting-wrap{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;max-width:380px}
+.waiting-icon{font-size:80px;animation:waitPulse 1.8s ease-in-out infinite}
+@keyframes waitPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.waiting-title{font-size:24px;font-weight:900;color:#fff;font-family:'Nunito',sans-serif}
+.waiting-desc{font-size:14px;color:rgba(255,255,255,0.4);line-height:1.7}
+.progress-track{width:100%;max-width:290px;height:5px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden}
+.progress-bar{height:100%;border-radius:3px;transition:width .18s linear}
+.progress-label{font-size:13px;color:rgba(255,255,255,0.35)}
+
+/* SUCCESS */
+.success-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;max-width:460px;width:100%}
+.success-icon{font-size:76px;animation:successPop .6s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes successPop{0%{transform:scale(0) rotate(-20deg);opacity:0}65%{transform:scale(1.18) rotate(3deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+.success-title{font-size:32px;font-weight:900;color:#F5C518;font-family:'Nunito',sans-serif;letter-spacing:-1px}
+.success-subtitle{font-size:15px;color:rgba(255,255,255,0.65);line-height:1.6}
+.receipt-paper{background:#fff;border-radius:16px;padding:20px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.receipt-paper-header{text-align:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1.5px dashed #DEE2E6}
+.receipt-paper-header h3{font-size:15px;font-weight:900;color:#1A1A2E;font-family:'Nunito',sans-serif}
+.receipt-paper-header p{font-size:12px;color:#9E9E9E;margin-top:3px}
+.receipt-paper-item{display:flex;justify-content:space-between;font-size:13px;color:#495057;margin-bottom:5px}
+.receipt-paper-item span:last-child{font-weight:700;color:#1A1A2E;font-family:'Nunito',sans-serif}
+.receipt-paper-total{display:flex;justify-content:space-between;font-size:16px;font-weight:900;color:#1A1A2E;border-top:1.5px dashed #DEE2E6;padding-top:10px;margin-top:5px;font-family:'Nunito',sans-serif}
+.receipt-points-earned{font-size:13px;color:#2E7D32;text-align:center;margin-top:8px;font-weight:700}
+.success-countdown{font-size:14px;color:rgba(255,255,255,0.35)}
+
+/* ERROR OVERLAY */
+.error-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:999;display:none;align-items:center;justify-content:center;backdrop-filter:blur(5px)}
+.error-overlay.visible{display:flex}
+.error-box{background:#fff;border-radius:20px;padding:34px 30px;max-width:360px;width:90%;text-align:center;box-shadow:0 28px 64px rgba(0,0,0,.5);animation:errorIn .3s cubic-bezier(.22,.68,0,1.2) both}
+@keyframes errorIn{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
+.error-icon{font-size:56px;margin-bottom:12px}
+.error-title{font-size:22px;font-weight:900;color:#C62828;font-family:'Nunito',sans-serif;margin-bottom:8px}
+.error-message{font-size:14px;color:#555;line-height:1.7;margin-bottom:18px}
+.error-manager-hint{background:#FFF8E1;border:1px solid #FFD54F;border-radius:12px;padding:11px 15px;font-size:13px;color:#E65100;display:flex;align-items:center;gap:9px;margin-bottom:14px;text-align:left}
+.pin-inputs{display:flex;gap:10px;justify-content:center;margin-bottom:16px}
+.pin-input{width:48px;height:52px;text-align:center;font-size:24px;font-weight:900;border:2px solid #E0E0E0;border-radius:12px;outline:none;color:#1A1A2E;font-family:'Nunito',sans-serif;transition:border-color .2s}
+.pin-input:focus{border-color:#1565C0}
+.pin-input.wrong{border-color:#EF5350;animation:wrongShake .35s ease}
+@keyframes wrongShake{0%,100%{transform:translateX(0)}30%{transform:translateX(-6px)}70%{transform:translateX(6px)}}
+.btn-error-close{padding:13px 32px;background:#EF5350;color:#fff;font-size:15px;font-weight:800;border-radius:50px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;width:100%;margin-bottom:10px;box-shadow:0 4px 16px rgba(239,83,80,.35)}
+.btn-error-close:hover{filter:brightness(1.08)}
+.btn-error-simple{padding:13px 32px;background:#F5F5F5;color:#555;font-size:14px;font-weight:700;border-radius:50px;border:1.5px solid #E0E0E0;cursor:pointer;font-family:'Inter',sans-serif;width:100%}
+.btn-error-simple:hover{background:#EEEEEE}
 </style>
 </head>
 <body>
-<div id="root"></div>
+<div id="app">
+  <div class="bg-glow"></div>
+
+  <!-- WELCOME -->
+  <div class="screen active" id="welcome-screen">
+    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:520px">
+      <div class="logo-row">
+        <span class="logo-star">⭐</span>
+        <div class="logo-text">
+          <h1>Lucky Supermarket</h1>
+          <p id="logo-sub">Self-Checkout</p>
+        </div>
+      </div>
+      <div class="lang-toggle">
+        <button class="lang-btn active" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" onclick="setLang('ru')">RU</button>
+      </div>
+    </div>
+    <div class="promo-slider" id="promo-slider">
+      <div class="promo-slide active" style="background:linear-gradient(135deg,#1a0800,#2d1500)">
+        <div class="promo-icon">🥩</div>
+        <div class="promo-content"><h3 data-en="Meat −20%" data-ru="Мясо −20%">Meat −20%</h3><p data-en="Fresh meat on sale this week" data-ru="Свежее мясо со скидкой">Fresh meat on sale this week</p></div>
+      </div>
+      <div class="promo-slide" style="background:linear-gradient(135deg,#001a08,#002d14)">
+        <div class="promo-icon">🧃</div>
+        <div class="promo-content"><h3 data-en="Juices 2+1 Free" data-ru="Соки 2+1 бесплатно">Juices 2+1 Free</h3><p data-en="Buy 2, get 1 free on all juices" data-ru="Купи 2, получи 1 бесплатно">Buy 2, get 1 free on all juices</p></div>
+      </div>
+      <div class="promo-slide" style="background:linear-gradient(135deg,#1a1500,#2d2500)">
+        <div class="promo-icon">⭐</div>
+        <div class="promo-content"><h3 data-en="Double Points" data-ru="Двойные баллы">Double Points</h3><p data-en="2x points on purchases over 5,000 AMD" data-ru="Двойные баллы при покупке от 5,000 AMD">2x points on purchases over 5,000 AMD</p></div>
+      </div>
+      <div class="promo-slide" style="background:linear-gradient(135deg,#00081a,#00142d)">
+        <div class="promo-icon">🫐</div>
+        <div class="promo-content"><h3 data-en="Berries −15%" data-ru="Ягоды −15%">Berries −15%</h3><p data-en="Discount on all fresh berries" data-ru="Скидка на все свежие ягоды">Discount on all fresh berries</p></div>
+      </div>
+    </div>
+    <div class="promo-dots" id="promo-dots">
+      <div class="promo-dot active" onclick="goPromo(0)"></div>
+      <div class="promo-dot" onclick="goPromo(1)"></div>
+      <div class="promo-dot" onclick="goPromo(2)"></div>
+      <div class="promo-dot" onclick="goPromo(3)"></div>
+    </div>
+    <div class="question-box">
+      <h2 id="q-title">Do you have a Lucky Supermarket loyalty card?</h2>
+      <p id="q-sub">Scan your card or enter the number to get started</p>
+      <div class="question-btns">
+        <button class="btn-gold" onclick="goScreen('scan-card-screen')" id="btn-yes">✅ Yes, I have it</button>
+        <button class="btn-ghost" onclick="showError('no_card')" id="btn-no">❌ No</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCAN CARD -->
+  <div class="screen" id="scan-card-screen">
+    <div class="logo-row" style="margin-bottom:4px">
+      <span style="font-size:22px">⭐</span>
+      <div class="logo-text"><h1 style="font-size:20px">Lucky Supermarket</h1></div>
+    </div>
+    <p id="scan-card-hint" style="font-size:13px;color:rgba(255,255,255,0.35);text-align:center">Scan your loyalty card or enter the number</p>
+    <div class="card-visual">
+      <div class="card-chip"></div>
+      <div class="card-number" id="card-number-display">• • • •   • • • •</div>
+      <div class="card-label">Lucky Member Card</div>
+      <div class="laser-line"></div>
+    </div>
+    <div class="np-display" id="np-display">Enter barcode...</div>
+    <div class="numpad-grid" id="numpad-grid"></div>
+    <button class="btn-back" onclick="goScreen('welcome-screen')" id="btn-back-1">← Back</button>
+  </div>
+
+  <!-- CUSTOMER INFO -->
+  <div class="screen" id="customer-info-screen">
+    <div class="customer-card">
+      <div class="customer-header">
+        <div class="tier-badge" id="cust-tier-badge">⭐ Gold Member</div>
+        <div class="customer-avatar" id="cust-avatar">😊</div>
+        <div class="customer-name" id="cust-name">—</div>
+        <div class="customer-id" id="cust-id-label">—</div>
+        <div class="points-row">
+          <span>⭐</span>
+          <span id="cust-pts-label">0 points</span>
+          <span style="color:rgba(255,255,255,0.3)">·</span>
+          <span id="cust-pts-value" style="color:rgba(255,255,255,0.5);font-size:12px">0 AMD</span>
+        </div>
+      </div>
+      <div class="customer-body">
+        <div class="info-grid" id="cust-info-grid"></div>
+        <button class="btn-green" onclick="startShopping()" id="btn-continue">▶ Continue — Start Shopping</button>
+        <button class="btn-back-white" onclick="goScreen('scan-card-screen')" id="btn-back-2">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCAN ITEMS -->
+  <div class="screen" id="scan-screen">
+    <div class="scan-container">
+      <div class="scan-topbar">
+        <div class="scan-topbar-logo">⭐ Lucky Supermarket</div>
+        <div class="scan-topbar-customer" id="scan-cust-name">👤 —</div>
+      </div>
+      <div class="scan-body">
+        <div class="scan-left">
+          <div class="section-label" id="scan-label">Scan product barcode:</div>
+          <div class="input-row">
+            <input class="barcode-input" id="barcode-input" placeholder="Barcode or number..." onkeydown="if(event.key==='Enter')addItem()">
+            <button class="add-item-btn" onclick="addItem()">➕</button>
+          </div>
+          <div class="items-list" id="items-list">
+            <div class="empty-cart" id="empty-cart-msg">
+              <div class="empty-cart-icon">🛒</div>
+              <div id="empty-label" style="font-size:14px">Scan your first item to begin</div>
+            </div>
+          </div>
+        </div>
+        <div class="scan-right">
+          <div class="receipt-panel" id="receipt-panel">
+            <div class="receipt-title" id="receipt-lbl">🧾 Receipt</div>
+          </div>
+          <div class="total-box">
+            <div class="total-label" id="total-lbl">TOTAL</div>
+            <div class="total-amount" id="total-amount">0 AMD</div>
+          </div>
+          <button class="finish-btn" id="finish-btn" onclick="goPayment()" disabled id="btn-finish">✅ Checkout</button>
+          <button class="cancel-btn" onclick="cancelTransaction()" id="btn-cancel">✕ Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT -->
+  <div class="screen" id="payment-screen">
+    <div class="payment-wrap">
+      <div class="payment-title" id="pay-title">Choose Payment Method</div>
+      <div class="payment-subtitle" id="pay-sub">Select how you'd like to pay</div>
+      <div class="payment-amount" id="pay-amount">0 AMD</div>
+      <div class="payment-methods">
+        <div class="payment-method method-lucky" onclick="payWithLucky()">
+          <div class="pm-icon-box">⭐</div>
+          <div class="pm-info">
+            <div class="pm-name" id="pm-lucky-name">Lucky Loyalty Card</div>
+            <div class="pm-desc" id="pm-lucky-desc">Available: 0 points</div>
+          </div>
+          <div class="pm-arrow">›</div>
+        </div>
+        <div class="payment-method method-idram" onclick="payWithIDram()">
+          <div class="pm-icon-box">📱</div>
+          <div class="pm-info">
+            <div class="pm-name">iDram</div>
+            <div class="pm-desc" id="pm-idram-desc">Pay via iDram app</div>
+          </div>
+          <div class="pm-arrow">›</div>
+        </div>
+        <div class="payment-method method-card" onclick="payWithCard()">
+          <div class="pm-icon-box">💳</div>
+          <div class="pm-info">
+            <div class="pm-name" id="pm-card-name">Bank Card</div>
+            <div class="pm-desc" id="pm-card-desc">Contactless / Chip / Swipe</div>
+          </div>
+          <div class="pm-arrow">›</div>
+        </div>
+      </div>
+      <button class="btn-back" onclick="goScreen('scan-screen')" id="btn-back-pay">← Back</button>
+    </div>
+  </div>
+
+  <!-- POS WAITING -->
+  <div class="screen" id="pos-wait-screen">
+    <div class="waiting-wrap">
+      <div class="waiting-icon">💳</div>
+      <div class="waiting-title" id="pos-wait-title">Please tap your card to the POS terminal</div>
+      <div class="waiting-desc" id="pos-wait-desc">Tap, insert or swipe your card</div>
+      <div class="progress-track"><div class="progress-bar" id="pos-progress" style="width:0%;background:linear-gradient(90deg,#1565C0,#42A5F5)"></div></div>
+      <div class="progress-label" id="pos-progress-label">Processing...</div>
+    </div>
+  </div>
+
+  <!-- IDRAM WAITING -->
+  <div class="screen" id="idram-wait-screen">
+    <div class="waiting-wrap">
+      <div class="waiting-icon">📱</div>
+      <div class="waiting-title" id="idram-title">Payment via iDram</div>
+      <div class="waiting-desc" id="idram-desc">Please confirm the payment in your iDram app</div>
+      <div class="progress-track"><div class="progress-bar" id="idram-progress" style="width:0%;background:linear-gradient(90deg,#6A1B9A,#AB47BC)"></div></div>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="screen" id="success-screen">
+    <div class="success-wrap">
+      <div class="success-icon">✅</div>
+      <div class="success-title" id="success-title">Purchase Complete!</div>
+      <div class="success-subtitle" id="success-sub">Thank you for shopping at Lucky Supermarket!</div>
+      <div class="receipt-paper" id="success-receipt"></div>
+      <button class="btn-gold" style="padding:14px 40px;border-radius:50px" onclick="resetAll()" id="btn-home">🏠 Home</button>
+      <div class="success-countdown" id="success-countdown"></div>
+    </div>
+  </div>
+
+  <!-- ERROR OVERLAY -->
+  <div class="error-overlay" id="error-overlay">
+    <div class="error-box">
+      <div class="error-icon" id="error-icon">⚠️</div>
+      <div class="error-title" id="error-title">Error</div>
+      <div class="error-message" id="error-message">—</div>
+      <div class="error-manager-hint" id="error-manager-hint" style="display:none">
+        <span>👔</span><span id="error-mgr-text">Please enter manager PIN to continue:</span>
+      </div>
+      <div class="pin-inputs" id="pin-inputs" style="display:none">
+        <input class="pin-input" id="pin0" maxlength="1" type="password" oninput="pinTyped(0)">
+        <input class="pin-input" id="pin1" maxlength="1" type="password" oninput="pinTyped(1)">
+        <input class="pin-input" id="pin2" maxlength="1" type="password" oninput="pinTyped(2)">
+        <input class="pin-input" id="pin3" maxlength="1" type="password" oninput="pinTyped(3);verifyPin()">
+      </div>
+      <div id="error-action"></div>
+    </div>
+  </div>
+</div>
+
 <script>
-const {useState,useEffect,useRef} = React;
-const h = React.createElement;
+// ═══════════════════════════════════════════════
+// CUSTOMERS
+// ═══════════════════════════════════════════════
+const MANAGER_PIN = '6396';
 
-const CUSTS_KEY = 'lk_custs_v1';
-const MGR_PIN = '1234';
-const PRODUCTS = [
-  {bc:'2220300002308',name:'Երշիկ Եփած-սիրողական (բ/թ)',icon:'🥓',price:734},
-  {bc:'002',name:'Կաթ 1լ',icon:'🥛',price:700},
-  {bc:'003',name:'Ջուր 1.5լ',icon:'💧',price:200},
-  {bc:'004',name:'Հյութ 1լ',icon:'🧃',price:800},
-  {bc:'005',name:'Օճառ',icon:'🧼',price:350},
-  {bc:'006',name:'Սուրճ',icon:'☕',price:2500},
-  {bc:'007',name:'Շաքար 1կգ',icon:'🍚',price:600},
-  {bc:'008',name:'Ձ. Յուղ',icon:'🫙',price:1500},
-  {bc:'009',name:'Թղ. Թաս.',icon:'🧻',price:500},
-  {bc:'010',name:'Շամ.',icon:'🧴',price:1200},
+const DEFAULT_CUSTOMERS = [
+  {bc:'293723',id:'LC001',name:'Irina Margaryan',phone:'+374 99 587820',pts:1250,joined:'2026-04-06',tier:'Gold'},
+  {bc:'114092',id:'LC002',name:'Marina Margaryan',phone:'+374 91 587820',pts:320,joined:'2026-04-06',tier:'Silver'},
+  {bc:'428257',id:'LC003',name:'Narine Margaryan',phone:'+374 55 772137',pts:4800,joined:'2026-04-06',tier:'Diamond'},
+  {bc:'263795',id:'LC004',name:'Gevorg Margaryan',phone:'+374 55 772127',pts:4800,joined:'2026-04-06',tier:'Turquoise'},
+  {bc:'132536',id:'LC005',name:'Artur Margaryan',phone:'+374 43 587820',pts:4800,joined:'2026-04-06',tier:'Sapphire'},
 ];
 
-const defaultCustomers = [
-  {bc:'293723',id:'LC001',name:'Իրինա Մարգարյան',phone:'+374 99 587820',pts:1250,joined:'2026-04-06',tier:'Ոսկի'},
-  {bc:'114092',id:'LC002',name:'Մարինա Մարգարյան',phone:'+374 91 587820',pts:320,joined:'2026-04-06',tier:'Արծաթ'},
-  {bc:'428257',id:'LC003',name:'Նարինե Մարգարյան',phone:'+374 55 772137',pts:4800,joined:'2026-04-06',tier:'Ադամանդ'},
-  {bc:'263795',id:'LC004',name:'Գևորգ Մարգարյան',phone:'+374 55 772127',pts:4800,joined:'2026-04-06',tier:'Փիրուզ'},
-  {bc:'132536',id:'LC005',name:'Արթուր Մարգարյան',phone:'+374 43 587820',pts:4800,joined:'2026-04-06',tier:'Սաֆիռ'},
-];
+const TIER_DISPLAY = {
+  en: {Gold:'Gold Member',Silver:'Silver Member',Diamond:'Diamond Member',Turquoise:'Turquoise Member',Sapphire:'Sapphire Member'},
+  ru: {Gold:'Золотой участник',Silver:'Серебряный участник',Diamond:'Бриллиантовый участник',Turquoise:'Бирюзовый участник',Sapphire:'Сапфировый участник'},
+};
+const TIER_EMOJI = {Gold:'🥇',Silver:'🥈',Diamond:'💎',Turquoise:'🩵',Sapphire:'💙'};
 
-function loadCusts(){
-  try{const d=localStorage.getItem(CUSTS_KEY);return d?JSON.parse(d):defaultCustomers}catch{return defaultCustomers}
+function loadCustomers() {
+  try { const d = localStorage.getItem('lucky_v2'); return d ? JSON.parse(d) : DEFAULT_CUSTOMERS; }
+  catch { return DEFAULT_CUSTOMERS; }
 }
-function saveCusts(c){try{localStorage.setItem(CUSTS_KEY,JSON.stringify(c))}catch{}}
+function saveCustomers() {
+  try { localStorage.setItem('lucky_v2', JSON.stringify(customers)); } catch {}
+}
 
-// ── STYLES ─────────────────────────────────────
-const S = {
-  app:{width:'100%',height:'700px',background:'#0B0F1A',position:'relative',overflow:'hidden',fontFamily:'system-ui,sans-serif'},
-  screen:{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'20px',gap:'12px'},
-  // Welcome
-  logoRow:{display:'flex',alignItems:'center',gap:'10px'},
-  logoStar:{fontSize:'32px'},
-  logoName:{fontSize:'24px',fontWeight:900,background:'linear-gradient(135deg,#F5C518,#D4A017)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'},
-  logoSub:{fontSize:'11px',color:'rgba(255,255,255,0.35)',letterSpacing:'1.5px',textTransform:'uppercase'},
-  promoBox:{width:'100%',maxWidth:'480px',borderRadius:'14px',overflow:'hidden',border:'1px solid rgba(212,160,23,0.2)',height:'72px',position:'relative',flexShrink:0},
-  promoSlide:{position:'absolute',inset:0,display:'flex',alignItems:'center',gap:'14px',padding:'14px 18px',transition:'opacity .5s'},
-  qBox:{width:'100%',maxWidth:'480px',background:'#141928',border:'1px solid rgba(212,160,23,0.25)',borderRadius:'18px',padding:'22px 26px',textAlign:'center'},
-  qTitle:{fontSize:'17px',fontWeight:800,color:'#fff',marginBottom:'4px'},
-  qSub:{fontSize:'12px',color:'rgba(255,255,255,0.35)',marginBottom:'20px'},
-  qBtns:{display:'flex',gap:'12px',justifyContent:'center'},
-  btnGold:{background:'linear-gradient(135deg,#D4A017,#F5C518)',color:'#000',fontSize:'15px',fontWeight:900,padding:'13px 32px',borderRadius:'50px',border:'none',cursor:'pointer'},
-  btnGhost:{background:'rgba(255,255,255,0.07)',color:'rgba(255,255,255,0.65)',fontSize:'15px',fontWeight:700,padding:'13px 32px',borderRadius:'50px',border:'1.5px solid rgba(255,255,255,0.2)',cursor:'pointer'},
-  // Numpad
-  cardVis:{width:'230px',height:'144px',borderRadius:'14px',background:'linear-gradient(135deg,#0f1e3a,#1a2f5a)',border:'1.5px solid rgba(212,160,23,0.35)',position:'relative',overflow:'hidden',flexShrink:0,marginBottom:'10px'},
-  npDisp:{width:'100%',maxWidth:'310px',padding:'12px',background:'rgba(0,0,0,0.35)',borderRadius:'12px',border:'2px solid rgba(255,255,255,0.2)',textAlign:'center',fontSize:'22px',fontWeight:800,color:'#fff',letterSpacing:'4px',minHeight:'52px',display:'flex',alignItems:'center',justifyContent:'center'},
-  numpad:{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'8px',width:'100%',maxWidth:'310px'},
-  nk:{padding:'13px',fontSize:'20px',fontWeight:900,borderRadius:'10px',border:'1.5px solid rgba(255,255,255,0.1)',background:'rgba(255,255,255,0.05)',color:'#fff',cursor:'pointer',textAlign:'center',userSelect:'none'},
-  nkDel:{color:'#EF9A9A'},
-  nkOk:{background:'linear-gradient(135deg,#1B5E20,#2E7D32)',borderColor:'#43A047',fontSize:'14px'},
-  // Customer info
-  custCard:{width:'100%',maxWidth:'400px',background:'#fff',borderRadius:'18px',overflow:'hidden',boxShadow:'0 20px 60px rgba(0,0,0,0.4)'},
-  custHdr:{padding:'20px 20px 14px',background:'linear-gradient(135deg,#0a1428,#0f2050)',textAlign:'center'},
-  tierBadge:{display:'inline-flex',alignItems:'center',gap:'5px',background:'rgba(212,160,23,0.2)',border:'1px solid rgba(212,160,23,0.4)',borderRadius:'50px',padding:'4px 12px',fontSize:'11px',color:'#F5C518',fontWeight:800,marginBottom:'10px'},
-  avatar:{width:'58px',height:'58px',borderRadius:'50%',background:'linear-gradient(135deg,#D4A017,#F5C518)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'24px',margin:'0 auto 8px'},
-  custName:{fontSize:'18px',fontWeight:900,color:'#fff',marginBottom:'2px'},
-  custId:{fontSize:'11px',color:'rgba(255,255,255,0.4)'},
-  ptsRow:{display:'inline-flex',alignItems:'center',gap:'6px',background:'rgba(212,160,23,0.15)',border:'1px solid rgba(212,160,23,0.3)',borderRadius:'50px',padding:'5px 14px',marginTop:'8px'},
-  custBody:{padding:'14px 18px 18px'},
-  infoGrid:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'8px',marginBottom:'12px'},
-  infoCell:{background:'#F8F9FA',borderRadius:'10px',padding:'8px 12px',border:'1px solid #E9ECEF'},
-  infoLbl:{fontSize:'10px',color:'#9E9E9E',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:'2px'},
-  infoVal:{fontSize:'13px',fontWeight:700,color:'#1A1A2E'},
-  btnGreen:{background:'linear-gradient(135deg,#1B5E20,#2E7D32)',color:'#fff',fontSize:'15px',fontWeight:900,padding:'13px',borderRadius:'50px',border:'none',cursor:'pointer',width:'100%'},
-  btnBack:{background:'transparent',border:'1.5px solid rgba(255,255,255,0.2)',borderRadius:'50px',color:'rgba(255,255,255,0.4)',fontSize:'13px',cursor:'pointer',padding:'9px 22px',marginTop:'6px',width:'100%'},
-  btnBackWhite:{background:'transparent',border:'1.5px solid #DDD',borderRadius:'50px',color:'#888',fontSize:'13px',cursor:'pointer',padding:'9px 22px',marginTop:'8px',width:'100%'},
-  // Scan
-  scanWrap:{width:'100%',height:'100%',display:'flex',flexDirection:'column'},
-  topBar:{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'10px 16px',background:'rgba(11,15,26,0.95)',borderBottom:'1px solid rgba(255,255,255,0.1)',flexShrink:0},
-  topBarLogo:{display:'flex',alignItems:'center',gap:'7px',fontWeight:900,color:'#F5C518',fontSize:'14px'},
-  topBarCust:{background:'rgba(212,160,23,0.1)',border:'1px solid rgba(212,160,23,0.2)',borderRadius:'50px',padding:'4px 12px',fontSize:'12px',color:'#F5C518',fontWeight:700},
-  scanBody:{flex:1,display:'flex',overflow:'hidden',minHeight:0},
-  scanL:{flex:1,display:'flex',flexDirection:'column',padding:'12px',gap:'10px',borderRight:'1px solid rgba(255,255,255,0.1)',overflow:'hidden'},
-  scanR:{width:'190px',display:'flex',flexDirection:'column',padding:'12px',gap:'8px',flexShrink:0},
-  inpLabel:{fontSize:'11px',color:'rgba(255,255,255,0.35)',textTransform:'uppercase',letterSpacing:'.8px'},
-  inpRow:{display:'flex',gap:'7px'},
-  bcInp:{flex:1,padding:'10px 13px',fontSize:'15px',borderRadius:'10px',border:'2px solid rgba(255,255,255,0.2)',background:'rgba(255,255,255,0.06)',color:'#fff',outline:'none',fontFamily:'inherit'},
-  addBtn:{padding:'10px 14px',borderRadius:'10px',border:'none',background:'linear-gradient(135deg,#D4A017,#F5C518)',color:'#000',fontWeight:900,fontSize:'16px',cursor:'pointer',flexShrink:0},
-  itemsWrap:{flex:1,overflowY:'auto',display:'flex',flexDirection:'column',gap:'7px',minHeight:0},
-  iCard:{display:'flex',alignItems:'center',gap:'10px',background:'#1C2436',borderRadius:'10px',padding:'10px 12px',border:'1px solid rgba(255,255,255,0.1)'},
-  iEmoji:{fontSize:'24px',width:'30px',textAlign:'center',flexShrink:0},
-  iInfo:{flex:1,minWidth:0},
-  iName:{fontSize:'12px',fontWeight:700,color:'#fff',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'},
-  iBc:{fontSize:'10px',color:'rgba(255,255,255,0.3)',fontFamily:'monospace'},
-  qc:{display:'flex',alignItems:'center',gap:'5px'},
-  qb:{width:'24px',height:'24px',borderRadius:'50%',border:'1.5px solid rgba(255,255,255,0.2)',background:'transparent',color:'#fff',fontSize:'15px',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',lineHeight:1},
-  qn:{fontSize:'13px',fontWeight:900,color:'#fff',minWidth:'20px',textAlign:'center'},
-  iPrice:{fontSize:'13px',fontWeight:800,color:'#F5C518',minWidth:'56px',textAlign:'right'},
-  iDel:{fontSize:'20px',color:'rgba(255,255,255,0.3)',cursor:'pointer',padding:'0 3px',lineHeight:1,flexShrink:0},
-  emptySc:{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',flex:1,gap:'8px',color:'rgba(255,255,255,0.3)',textAlign:'center'},
-  rcptPanel:{flex:1,background:'#232D42',borderRadius:'10px',padding:'10px',overflowY:'auto',minHeight:0,display:'flex',flexDirection:'column',gap:'4px',border:'1px solid rgba(255,255,255,0.1)'},
-  rcptTitle:{fontSize:'10px',color:'rgba(255,255,255,0.35)',textTransform:'uppercase',letterSpacing:'.8px',marginBottom:'3px'},
-  rcptLine:{display:'flex',justifyContent:'space-between',fontSize:'11px',color:'rgba(255,255,255,0.65)',gap:'4px'},
-  rcptTotal:{display:'flex',justifyContent:'space-between',fontSize:'14px',fontWeight:900,color:'#F5C518',borderTop:'1px solid rgba(255,255,255,0.1)',paddingTop:'4px',marginTop:'3px'},
-  totalBox:{background:'rgba(212,160,23,0.1)',border:'1px solid rgba(212,160,23,0.2)',borderRadius:'10px',padding:'9px 12px',textAlign:'center',flexShrink:0},
-  totalLbl:{fontSize:'10px',color:'rgba(255,255,255,0.35)',textTransform:'uppercase',letterSpacing:'.8px',marginBottom:'2px'},
-  totalNum:{fontSize:'20px',fontWeight:900,color:'#F5C518'},
-  finBtn:{padding:'12px',background:'linear-gradient(135deg,#1B5E20,#2E7D32)',color:'#fff',fontSize:'13px',fontWeight:900,borderRadius:'10px',border:'none',cursor:'pointer',flexShrink:0},
-  cancelBtn:{padding:'7px',fontSize:'11px',borderRadius:'8px',border:'1px solid rgba(255,255,255,0.1)',background:'transparent',color:'rgba(255,255,255,0.3)',cursor:'pointer',flexShrink:0},
-  // Payment
-  payWrap:{display:'flex',flexDirection:'column',alignItems:'center',gap:'14px',width:'100%',maxWidth:'420px'},
-  payAmt:{fontSize:'46px',fontWeight:900,color:'#F5C518',letterSpacing:'-2px'},
-  pmOpt:{display:'flex',alignItems:'center',gap:'14px',padding:'16px 18px',borderRadius:'14px',border:'1.5px solid rgba(255,255,255,0.1)',background:'#141928',cursor:'pointer',width:'100%'},
-  pmIcon:{width:'46px',height:'46px',borderRadius:'12px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'24px',flexShrink:0},
-  pmInfo:{flex:1},
-  pmName:{fontSize:'14px',fontWeight:800,color:'#fff'},
-  pmDesc:{fontSize:'11px',color:'rgba(255,255,255,0.35)',marginTop:'1px'},
-  pmArr:{fontSize:'20px',color:'rgba(255,255,255,0.3)'},
-  // Wait
-  waitWrap:{display:'flex',flexDirection:'column',alignItems:'center',gap:'16px',textAlign:'center',maxWidth:'340px'},
-  waitIcon:{fontSize:'76px'},
-  waitTitle:{fontSize:'22px',fontWeight:900,color:'#fff'},
-  waitDesc:{fontSize:'13px',color:'rgba(255,255,255,0.35)',lineHeight:1.6},
-  progWrap:{width:'100%',maxWidth:'280px',height:'5px',background:'rgba(255,255,255,0.1)',borderRadius:'3px',overflow:'hidden'},
-  progFill:{height:'100%',borderRadius:'3px',transition:'width .18s linear'},
-  // Success
-  sucWrap:{display:'flex',flexDirection:'column',alignItems:'center',gap:'14px',textAlign:'center',maxWidth:'420px',width:'100%'},
-  sucIcon:{fontSize:'72px'},
-  sucTitle:{fontSize:'28px',fontWeight:900,color:'#F5C518',letterSpacing:'-1px'},
-  sucSub:{fontSize:'14px',color:'rgba(255,255,255,0.65)',lineHeight:1.6},
-  rcptPaper:{background:'#fff',borderRadius:'14px',padding:'16px',width:'100%',boxShadow:'0 8px 30px rgba(0,0,0,0.3)'},
-  rpHdr:{textAlign:'center',marginBottom:'10px',paddingBottom:'8px',borderBottom:'1px dashed #CED4DA'},
-  rpItem:{display:'flex',justifyContent:'space-between',fontSize:'12px',color:'#495057',marginBottom:'4px'},
-  rpTotal:{display:'flex',justifyContent:'space-between',fontSize:'14px',fontWeight:900,color:'#1A1A2E',borderTop:'1px dashed #CED4DA',paddingTop:'8px',marginTop:'4px'},
-  rpPts:{fontSize:'12px',color:'#2E7D32',textAlign:'center',marginTop:'6px',fontWeight:700},
-  sucCd:{fontSize:'13px',color:'rgba(255,255,255,0.35)'},
-  // Error overlay
-  errOv:{position:'absolute',inset:0,background:'rgba(0,0,0,0.75)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center'},
-  errBox:{background:'#fff',borderRadius:'18px',padding:'28px 24px',maxWidth:'320px',width:'90%',textAlign:'center',boxShadow:'0 24px 60px rgba(0,0,0,0.5)'},
-  errIco:{fontSize:'50px',marginBottom:'10px'},
-  errTtl:{fontSize:'19px',fontWeight:900,color:'#C62828',marginBottom:'8px'},
-  errMsg:{fontSize:'13px',color:'#555',lineHeight:1.7,marginBottom:'14px'},
-  errMgrHint:{background:'#FFF8E1',border:'1px solid #FFD54F',borderRadius:'10px',padding:'9px 12px',fontSize:'12px',color:'#E65100',display:'flex',alignItems:'center',gap:'8px',marginBottom:'12px',textAlign:'left'},
-  pinRow:{display:'flex',gap:'8px',justifyContent:'center',marginBottom:'14px'},
-  pinInp:{width:'44px',height:'48px',textAlign:'center',fontSize:'22px',fontWeight:900,border:'2px solid #E0E0E0',borderRadius:'10px',outline:'none',color:'#1A1A2E',fontFamily:'inherit'},
-  btnRed:{padding:'12px 28px',background:'#EF5350',color:'#fff',fontSize:'14px',fontWeight:800,borderRadius:'50px',border:'none',cursor:'pointer',width:'100%',marginBottom:'8px',fontFamily:'inherit'},
-  btnCloseSimple:{padding:'12px 28px',background:'#F5F5F5',color:'#555',fontSize:'14px',fontWeight:700,borderRadius:'50px',border:'1.5px solid #E0E0E0',cursor:'pointer',width:'100%',fontFamily:'inherit'},
+let customers = loadCustomers();
+
+// ═══════════════════════════════════════════════
+// PRODUCTS
+// ═══════════════════════════════════════════════
+const PRODUCTS = [
+  {bc:'001',name:'Bread',icon:'🍞',price:400},
+  {bc:'002',name:'Milk 1L',icon:'🥛',price:700},
+  {bc:'003',name:'Water 1.5L',icon:'💧',price:200},
+  {bc:'004',name:'Juice 1L',icon:'🧃',price:800},
+  {bc:'005',name:'Soap',icon:'🧼',price:350},
+  {bc:'006',name:'Coffee',icon:'☕',price:2500},
+  {bc:'007',name:'Sugar 1kg',icon:'🍚',price:600},
+  {bc:'008',name:'Sunflower Oil 1L',icon:'🫙',price:1500},
+  {bc:'009',name:'Paper Towels',icon:'🧻',price:500},
+  {bc:'010',name:'Shampoo',icon:'🧴',price:1200},
+];
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let lang = 'en';
+let currentCustomer = null;
+let cart = [];
+let npValue = '';
+let paymentMethod = '';
+let countdownTimer = null;
+let progressTimer = null;
+let promoIndex = 0;
+
+// ═══════════════════════════════════════════════
+// TRANSLATIONS
+// ═══════════════════════════════════════════════
+const T = {
+  en: {
+    logoSub: 'Self-Checkout',
+    qTitle: 'Do you have a Lucky Supermarket loyalty card?',
+    qSub: 'Scan your card or enter the number to get started',
+    btnYes: '✅ Yes, I have it',
+    btnNo: '❌ No',
+    scanCardHint: 'Scan your loyalty card or enter the number',
+    npPlaceholder: 'Enter barcode...',
+    btnBack: '← Back',
+    btnContinue: '▶ Continue — Start Shopping',
+    scanLabel: 'Scan product barcode:',
+    bcPlaceholder: 'Barcode or number...',
+    emptyLabel: 'Scan your first item to begin',
+    receiptLbl: '🧾 Receipt',
+    totalLbl: 'TOTAL',
+    btnFinish: '✅ Checkout',
+    btnCancel: '✕ Cancel',
+    payTitle: 'Choose Payment Method',
+    paySub: "Select how you'd like to pay",
+    pmLuckyName: 'Lucky Loyalty Card',
+    pmIdramDesc: 'Pay via iDram app',
+    pmCardName: 'Bank Card',
+    pmCardDesc: 'Contactless / Chip / Swipe',
+    posWaitTitle: 'Please tap your card to the POS terminal',
+    posWaitDesc: 'Tap, insert or swipe your card',
+    idramTitle: 'Payment via iDram',
+    idramDesc: 'Please confirm the payment in your iDram app',
+    successTitle: 'Purchase Complete!',
+    successSub: 'Thank you for shopping at Lucky Supermarket!',
+    btnHome: '🏠 Home',
+    errMgrText: 'Please enter manager PIN to continue:',
+    errPinBtn: '🔑 Enter PIN to Close',
+    errCloseBtn: '✕ Close',
+    errors: {
+      no_card: {icon:'🚫',title:'No Loyalty Card',msg:'You do not have a Lucky Supermarket loyalty card.\nPlease call the manager or register a card.',mgr:false},
+      card_not_found: {icon:'🔍',title:'Card Not Found',msg:'This barcode was not found in our system.\nPlease call the manager.',mgr:true},
+      empty_input: {icon:'⌨️',title:'No Input',msg:'Please enter or scan your card barcode.',mgr:false},
+      product_not_found: {icon:'📦',title:'Product Not Found',msg:'This barcode was not found.\nPlease call the manager.',mgr:true},
+      not_enough_points: {icon:'⭐',title:'Not Enough Points',msg:'custom',mgr:false},
+    },
+    progMsgs: ['Connecting...','Reading card...','Authorizing...','Confirmed!'],
+    ptsLabel: 'points',
+    ptsWorth: 'AMD value',
+    phone:'Phone',joined:'Member since',points:'Points',status:'Status',
+    cancelConfirm:'Cancel transaction?',
+    secLeft:'sec remaining',
+    pointsEarned:'points earned',
+    yourPoints:'Your points',
+  },
+  ru: {
+    logoSub: 'Самообслуживание',
+    qTitle: 'У вас есть карта лояльности Lucky Supermarket?',
+    qSub: 'Отсканируйте карту или введите номер',
+    btnYes: '✅ Да, есть',
+    btnNo: '❌ Нет',
+    scanCardHint: 'Отсканируйте карту лояльности или введите номер',
+    npPlaceholder: 'Введите штрих-код...',
+    btnBack: '← Назад',
+    btnContinue: '▶ Продолжить — Начать покупки',
+    scanLabel: 'Отсканируйте штрих-код товара:',
+    bcPlaceholder: 'Штрих-код или номер...',
+    emptyLabel: 'Отсканируйте первый товар',
+    receiptLbl: '🧾 Чек',
+    totalLbl: 'ИТОГО',
+    btnFinish: '✅ К оплате',
+    btnCancel: '✕ Отмена',
+    payTitle: 'Выберите способ оплаты',
+    paySub: 'Как вы хотите оплатить?',
+    pmLuckyName: 'Карта лояльности Lucky',
+    pmIdramDesc: 'Оплата через iDram',
+    pmCardName: 'Банковская карта',
+    pmCardDesc: 'Бесконтактно / Чип / Магнитная',
+    posWaitTitle: 'Пожалуйста, приложите карту к POS-терминалу',
+    posWaitDesc: 'Приложите, вставьте или проведите карту',
+    idramTitle: 'Оплата через iDram',
+    idramDesc: 'Подтвердите оплату в приложении iDram',
+    successTitle: 'Покупка завершена!',
+    successSub: 'Спасибо за покупку в Lucky Supermarket!',
+    btnHome: '🏠 Главная',
+    errMgrText: 'Введите PIN менеджера для продолжения:',
+    errPinBtn: '🔑 Ввести PIN для закрытия',
+    errCloseBtn: '✕ Закрыть',
+    errors: {
+      no_card: {icon:'🚫',title:'Нет карты лояльности',msg:'У вас нет карты лояльности Lucky Supermarket.\nПожалуйста, вызовите менеджера или оформите карту.',mgr:false},
+      card_not_found: {icon:'🔍',title:'Карта не найдена',msg:'Этот штрих-код не найден в системе.\nПожалуйста, вызовите менеджера.',mgr:true},
+      empty_input: {icon:'⌨️',title:'Нет ввода',msg:'Введите или отсканируйте штрих-код карты.',mgr:false},
+      product_not_found: {icon:'📦',title:'Товар не найден',msg:'Этот штрих-код не найден.\nПожалуйста, вызовите менеджера.',mgr:true},
+      not_enough_points: {icon:'⭐',title:'Недостаточно баллов',msg:'custom',mgr:false},
+    },
+    progMsgs: ['Подключение...','Чтение карты...','Авторизация...','Подтверждено!'],
+    ptsLabel: 'баллов',
+    ptsWorth: 'стоимость AMD',
+    phone:'Телефон',joined:'Член с',points:'Баллы',status:'Статус',
+    cancelConfirm:'Отменить транзакцию?',
+    secLeft:'сек осталось',
+    pointsEarned:'баллов начислено',
+    yourPoints:'Ваши баллы',
+  }
 };
 
-const PROMOS = [
-  {bg:'linear-gradient(135deg,#1a0800,#2d1500)',icon:'🥩',title:'Թ. Ապ. −20%',desc:'Ոչ-աշ. ն. 20% z.'},
-  {bg:'linear-gradient(135deg,#001a08,#002d14)',icon:'🧃',title:'2+1 Ա. հ.',desc:'Ե. 2 հ. գ., 1-ն ա.'},
-  {bg:'linear-gradient(135deg,#1a1500,#2d2500)',icon:'⭐',title:'2x Կ. կ.',desc:'5000+ ֏ → 2x ⭐'},
-  {bg:'linear-gradient(135deg,#00081a,#00142d)',icon:'🫐',title:'Մ. Ա. −15%',desc:'Բ. Մ. Ա. ն.'},
-];
+function t(key) { return T[lang][key] || key; }
 
-const TIER_EMOJI = {'Ադամ.':'💎',':':'🥇','Արծաթ':'🥈'};
-
-// ── MAIN APP ───────────────────────────────────
-function App() {
-  const [screen, setScreen] = useState('welcome');
-  const [custs, setCusts] = useState(loadCusts);
-  const [cust, setCust] = useState(null);
-  const [cart, setCart] = useState([]);
-  const [npv, setNpv] = useState('');
-  const [payMethod, setPayMethod] = useState('');
-  const [progress, setProgress] = useState(0);
-  const [progMsg, setProgMsg] = useState('');
-  const [cdNum, setCdNum] = useState(0);
-  const [err, setErr] = useState(null); // {icon,title,msg,mgr}
-  const [pin, setPin] = useState(['','','','']);
-  const [promoIdx, setPromoIdx] = useState(0);
-  const [successData, setSuccessData] = useState(null);
-  const bcRef = useRef(null);
-  const cdRef = useRef(null);
-  const progRef = useRef(null);
-
-  // promo slider
-  useEffect(()=>{
-    const t = setInterval(()=>setPromoIdx(i=>(i+1)%4), 3200);
-    return ()=>clearInterval(t);
-  },[]);
-
-  // focus bc input when scan screen
-  useEffect(()=>{
-    if(screen==='scan' && bcRef.current) setTimeout(()=>bcRef.current.focus(), 200);
-  },[screen]);
-
-  const go = (s) => setScreen(s);
-
-  const saveCustsAndUpdate = (c) => { setCusts(c); saveCusts(c); };
-
-  // ── NUMPAD ──────────────────────────────────
-  const npKey = (k) => {
-    if(k==='⌫') { setNpv(v=>v.slice(0,-1)); return; }
-    if(k==='✓') { verifyCard(); return; }
-    setNpv(v => v.length<12 ? v+k : v);
-  };
-
-  // ── VERIFY ──────────────────────────────────
-  const verifyCard = () => {
-    const bc = npv.replace(/\s/g,'');
-    if(!bc){ showError({icon:'⌨️',title:'Barcode-ը կ. մ.',msg:'Խ. մ. ձ. barcode-ը։',mgr:false}); return; }
-    const c = custs.find(x=>x.bc===bc);
-    if(!c){ showError({icon:'🔍',title:'Ք. հ. չ.',msg:'Barcode-ը հ. բ. չ.:\nԽ. կ. մ.',mgr:true}); return; }
-    setCust(c);
-    go('custinfo');
-  };
-
-  // ── SCAN ITEMS ──────────────────────────────
-  const addItem = () => {
-    const inp = bcRef.current;
-    if(!inp) return;
-    const bc = inp.value.trim();
-    if(!bc) return;
-    const prod = PRODUCTS.find(p=>p.bc===bc);
-    if(!prod){ showError({icon:'📦',title:'Տեղի ունեցավ սխալ',msg:'Barcode «'+bc+'» Խնդրում ենք կանչել մենեջերին',mgr:true}); inp.value=''; return; }
-    setCart(cart=>{
-      const ex = cart.find(i=>i.bc===prod.bc);
-      if(ex) return cart.map(i=>i.bc===prod.bc?{...i,q:i.q+1}:i);
-      return [...cart,{...prod,q:1}];
-    });
-    inp.value='';
-    inp.focus();
-  };
-
-  const chQ = (bc,d) => setCart(cart=>{
-    const next = cart.map(i=>i.bc===bc?{...i,q:i.q+d}:i).filter(i=>i.q>0);
-    return next;
+// ═══════════════════════════════════════════════
+// LANGUAGE
+// ═══════════════════════════════════════════════
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === l.toUpperCase());
   });
-
-  const total = () => cart.reduce((a,c)=>a+c.price*c.q,0);
-
-  // ── PAYMENT ─────────────────────────────────
-  const goPayment = () => { go('payment'); };
-
-  const runProgress = (barColor, startScreen, onDone) => {
-    setProgress(0);
-    go(startScreen);
-    let pct = 0;
-    const msgs = ['Ուսումնասիրում...','Ճանաչում...','Հաստատում...','Ավարտ...'];
-    const iv = setInterval(()=>{
-      pct = Math.min(pct + Math.random()*9+4, 100);
-      setProgress(pct);
-      setProgMsg(msgs[Math.min(Math.floor(pct/25), msgs.length-1)]);
-      if(pct>=100){ clearInterval(iv); setTimeout(onDone, 600); }
-    }, 220);
-    progRef.current = iv;
-  };
-
-  const payBank = () => { setPayMethod('bank'); runProgress('linear-gradient(90deg,#1565C0,#42A5F5)','posWait',completePayment); };
-  const payIDram = () => { setPayMethod('idram'); runProgress('linear-gradient(90deg,#6A1B9A,#AB47BC)','idramWait',completePayment); };
-  const payLucky = () => {
-    const t = total();
-    const need = Math.ceil(t/10);
-    if(!cust||cust.pts<need){ showError({icon:'⭐',title:'Բ. ⭐ չ.',msg:'Պ. '+need+' ⭐, ունեք '+(cust?cust.pts:0)+' ⭐',mgr:false}); return; }
-    const updated = custs.map(c=>c.bc===cust.bc?{...c,pts:c.pts-need}:c);
-    saveCustsAndUpdate(updated);
-    setCust(c=>({...c,pts:c.pts-need}));
-    setPayMethod('lucky');
-    completePayment();
-  };
-
-  const completePayment = () => {
-    const t = total();
-    const earn = payMethod!=='lucky' ? Math.floor(t/10) : 0;
-    if(cust && earn){
-      const updated = custs.map(c=>c.bc===cust.bc?{...c,pts:c.pts+earn}:c);
-      saveCustsAndUpdate(updated);
-      setCust(c=>({...c,pts:c.pts+earn}));
-    }
-    const pname = {bank:'Բ. Ք.',idram:'iDram',lucky:'Lucky ⭐'}[payMethod]||'—';
-    setSuccessData({t,earn,pname,items:[...cart],custName:cust?cust.name:'',custPts:(cust?(cust.pts+(earn||0)):0)});
-    setCart([]);
-    go('success');
-    let cd=8;
-    setCdNum(8);
-    if(cdRef.current) clearInterval(cdRef.current);
-    cdRef.current = setInterval(()=>{
-      cd--;
-      setCdNum(cd);
-      if(cd<=0){ clearInterval(cdRef.current); doReset(); }
-    },1000);
-  };
-
-  const doReset = () => {
-    if(cdRef.current) clearInterval(cdRef.current);
-    if(progRef.current) clearInterval(progRef.current);
-    setCust(null); setCart([]); setNpv(''); setPayMethod('');
-    setSuccessData(null); setProgress(0);
-    go('welcome');
-  };
-
-  // ── ERROR ────────────────────────────────────
-  const showError = (e) => setErr(e);
-  const closeError = () => { setErr(null); setPin(['','','','']); };
-  const checkPin = () => {
-    if(pin.join('')===MGR_PIN){ closeError(); }
-    else{ setPin(['','','','']); }
-  };
-
-  // ── RENDER ───────────────────────────────────
-  const renderScreen = () => {
-    switch(screen){
-      case 'welcome': return renderWelcome();
-      case 'scancard': return renderScanCard();
-      case 'custinfo': return renderCustInfo();
-      case 'scan': return renderScan();
-      case 'payment': return renderPayment();
-      case 'posWait': return renderWait('💳','Քարտը մոտեցրեք POS-ին','Tap, insert or swipe your card','linear-gradient(90deg,#1565C0,#42A5F5)',true);
-      case 'idramWait': return renderWait('📱','iDram-ով վճարել','Ստանալ iDram','linear-gradient(90deg,#6A1B9A,#AB47BC)',false);
-      case 'success': return renderSuccess();
-      default: return renderWelcome();
-    }
-  };
-
-  const renderWelcome = () =>
-    h('div',{style:{...S.screen}},
-      h('div',{style:S.logoRow},
-        h('span',{style:S.logoStar},'⭐'),
-        h('span',{style:S.logoName},'Lucky Supermarket')
-      ),
-      h('div',{style:S.logoSub},'Self-Checkout · Ինքնասպասարկում'),
-      h('div',{style:S.promoBox},
-        PROMOS.map((p,i)=>h('div',{key:i,style:{...S.promoSlide,opacity:i===promoIdx?1:0,background:p.bg}},
-          h('span',{style:{fontSize:'32px',flexShrink:0}},p.icon),
-          h('div',{},
-            h('div',{style:{fontSize:'13px',fontWeight:800,color:'#F5C518',marginBottom:'2px'}},p.title),
-            h('div',{style:{fontSize:'12px',color:'rgba(255,255,255,0.6)'}},p.desc)
-          )
-        ))
-      ),
-      h('div',{style:{display:'flex',gap:'6px',justifyContent:'center'}},
-        PROMOS.map((_,i)=>h('div',{key:i,onClick:()=>setPromoIdx(i),style:{width:i===promoIdx?'16px':'5px',height:'5px',borderRadius:'3px',background:i===promoIdx?'#F5C518':'rgba(255,255,255,0.2)',transition:'all .3s',cursor:'pointer'}}))
-      ),
-      h('div',{style:S.qBox},
-        h('div',{style:S.qTitle},'Ունե՞ք Lucky Supermarket-ի կուտ. քարտ'),
-        h('div',{style:S.qSub},'Do you have a Lucky loyalty card?'),
-        h('div',{style:S.qBtns},
-          h('button',{style:S.btnGold,onClick:()=>{ setNpv(''); go('scancard'); }},'✅ Այո, ունեմ'),
-          h('button',{style:S.btnGhost,onClick:()=>showError({icon:'🚫',title:'Տեղի ունեցավ սխալ',msg:'Խնդրում ենք կանչել մենեջերին',mgr:false})},'❌ Ոչ չունեմ')
-        )
-      )
-    );
-
-  const renderScanCard = () =>
-    h('div',{style:{...S.screen}},
-      h('div',{style:{...S.logoRow,marginBottom:'4px'}},
-        h('span',{style:{fontSize:'20px'}},'⭐'),
-        h('span',{style:{...S.logoName,fontSize:'18px'}},'Lucky Supermarket')
-      ),
-      h('div',{style:{fontSize:'12px',color:'rgba(255,255,255,0.35)',marginBottom:'10px',textAlign:'center'}},'Սկանվորեք քարտը կամ մուտքագրեք քարտի թվերը'),
-      h('div',{style:S.cardVis},
-        h('div',{style:{position:'absolute',top:'12px',right:'14px',fontSize:'11px',fontWeight:900,color:'#F5C518'}},'⭐ LUCKY'),
-        h('div',{style:{width:'36px',height:'26px',background:'linear-gradient(135deg,#D4A017,#F5C518)',borderRadius:'4px',position:'absolute',top:'20px',left:'18px'}}),
-        h('div',{style:{position:'absolute',bottom:'26px',left:'18px',fontSize:'13px',letterSpacing:'3px',color:'rgba(255,255,255,0.4)',fontFamily:'monospace'}},
-          npv ? npv.replace(/(.{4})/g,'$1 ').trim() : '• • • •  • • • •'
-        ),
-        h('div',{style:{position:'absolute',bottom:'10px',left:'18px',fontSize:'8px',letterSpacing:'2px',color:'rgba(255,255,255,0.25)',textTransform:'uppercase'}},'Lucky Member Card'),
-        h('div',{style:{position:'absolute',width:'100%',height:'2px',background:'linear-gradient(90deg,transparent,rgba(229,57,53,0.8),transparent)',animation:'laserMove 2s ease-in-out infinite',left:0,top:'30%'}})
-      ),
-      h('div',{style:{...S.npDisp,borderColor:npv?'rgba(212,160,23,0.5)':'rgba(255,255,255,0.2)',color:npv?'#F5C518':'#fff'}},
-        npv ? npv.replace(/(.{4})/g,'$1 ').trim() : 'Մուտքագրեք կոդը ...'
-      ),
-      h('div',{style:S.numpad},
-        ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>
-          h('div',{key:k,style:{...S.nk,...(k==='⌫'?S.nkDel:{}),...(k==='✓'?S.nkOk:{})},onClick:()=>npKey(k)},k)
-        )
-      ),
-      h('button',{style:S.btnBack,onClick:()=>go('welcome')},'← Հ.')
-    );
-
-  const renderCustInfo = () => {
-    if(!cust) return null;
-    const em = TIER_EMOJI[cust.tier]||'⭐';
-    return h('div',{style:{...S.screen}},
-      h('div',{style:S.custCard},
-        h('div',{style:S.custHdr},
-          h('div',{style:S.tierBadge},em+' '+cust.tier+' Ան.'),
-          h('div',{style:S.avatar},em),
-          h('div',{style:S.custName},cust.name),
-          h('div',{style:S.custId},cust.id+' · Lucky Ան.'),
-          h('div',{style:S.ptsRow},
-            h('span',{style:{fontSize:'13px',fontWeight:800,color:'#F5C518'}},'⭐ '+cust.pts.toLocaleString()+' կ.'),
-            h('span',{style:{color:'rgba(255,255,255,0.3)'}},'·'),
-            h('span',{style:{fontSize:'11px',color:'rgba(255,255,255,0.5)'}},(cust.pts*10).toLocaleString()+' ֏')
-          )
-        ),
-        h('div',{style:S.custBody},
-          h('div',{style:S.infoGrid},
-            [{lbl:'Հեռախոսահամար',val:cust.phone||'—'},{lbl:'ID',val:cust.id},{lbl:'Ստեղծվել է՝',val:cust.joined||'—'},{lbl:'Կուտակված գումար',val:cust.pts.toLocaleString()+' ⭐'}]
-              .map((x,i)=>h('div',{key:i,style:S.infoCell},
-                h('div',{style:S.infoLbl},x.lbl),
-                h('div',{style:S.infoVal},x.val)
-              ))
-          ),
-          h('button',{style:S.btnGreen,onClick:()=>{setCart([]);go('scan')}},'▶ Շարունակել գնումները'),
-          h('button',{style:S.btnBackWhite,onClick:()=>go('scancard')},'← Հետ')
-        )
-      )
-    );
-  };
-
-  const renderScan = () =>
-    h('div',{style:{...S.screen,padding:0,alignItems:'stretch',justifyContent:'flex-start'}},
-      h('div',{style:S.scanWrap},
-        h('div',{style:S.topBar},
-          h('div',{style:S.topBarLogo},'⭐ Lucky Supermarket'),
-          h('div',{style:S.topBarCust},'👤 '+(cust?cust.name:'—'))
-        ),
-        h('div',{style:S.scanBody},
-          h('div',{style:S.scanL},
-            h('div',{style:S.inpLabel},'📦 Մուտքագրեք կոդը կամ սքանավորեք:'),
-            h('div',{style:S.inpRow}, 
-              h('input',{ref:bcRef,style:S.bcInp,placeholder:'Մուտքագրեք կոդը կամ սքանավորեք',onKeyDown:(e)=>{if(e.key==='Enter')addItem();}}),
-              h('button',{style:S.addBtn,onClick:addItem},'➕')
-            ),
-            h('div',{style:S.itemsWrap},
-              cart.length===0
-                ? h('div',{style:S.emptySc},h('div',{style:{fontSize:'44px',opacity:.4}},'🛒'),h('div',{style:{fontSize:'13px'}},'Դեռ ոչինչ չկա.'))
-                : cart.map(it=>h('div',{key:it.bc,style:S.iCard},
-                    h('div',{style:S.iEmoji},it.icon),
-                    h('div',{style:S.iInfo},
-                      h('div',{style:S.iName},it.name),
-                      h('div',{style:S.iBc},it.bc)
-                    ),
-                    h('div',{style:S.qc},
-                      h('button',{style:S.qb,onClick:()=>chQ(it.bc,-1)},'−'),
-                      h('span',{style:S.qn},it.q),
-                      h('button',{style:S.qb,onClick:()=>chQ(it.bc,1)},'+')
-                    ),
-                    h('div',{style:S.iPrice},(it.price*it.q).toLocaleString()+' ֏'),
-                    h('div',{style:S.iDel,onClick:()=>chQ(it.bc,-it.q)},'×')
-                  ))
-            )
-          ),
-          h('div',{style:S.scanR},
-            h('div',{style:S.rcptPanel},
-              h('div',{style:S.rcptTitle},'🧾 ԿՏՐՈՆ'),
-              ...cart.map(it=>h('div',{key:it.bc,style:S.rcptLine},h('span',{},it.icon+'×'+it.q),h('span',{},(it.price*it.q).toLocaleString()+' ֏'))),
-              cart.length>0 && h('div',{style:S.rcptTotal},h('span',{},'Ընդ.'),h('span',{},total().toLocaleString()+' ֏'))
-            ),
-            h('div',{style:S.totalBox},
-              h('div',{style:S.totalLbl},'Ընդհանուր'),
-              h('div',{style:S.totalNum},total().toLocaleString()+' ֏')
-            ),
-            h('button',{style:{...S.finBtn,opacity:cart.length?1:.35,cursor:cart.length?'pointer':'not-allowed'},onClick:()=>cart.length&&goPayment()},'✅ Ավարտել և վճարել'),
-            h('button',{style:S.cancelBtn,onClick:()=>{if(!cart.length||confirm('Ե.?'))doReset();}},'✕ Չ.')
-          )
-        )
-      )
-    );
-
-  const renderPayment = () =>
-    h('div',{style:{...S.screen}},
-      h('div',{style:S.payWrap},
-        h('div',{style:{fontSize:'22px',fontWeight:900,color:'#fff',textAlign:'center'}},'Ընտրեք վճարման եղանակը'),
-        h('div',{style:{fontSize:'12px',color:'rgba(255,255,255,0.35)',textAlign:'center',marginTop:'-6px'}},'Choose payment method'),
-        h('div',{style:S.payAmt},total().toLocaleString()+' ֏'),
-        h('div',{style:{...S.pmOpt,borderColor:'rgba(212,160,23,0.3)',background:'rgba(212,160,23,0.06)',cursor:'pointer'},onClick:payLucky},
-          h('div',{style:{...S.pmIcon,background:'rgba(212,160,23,0.15)'}},'⭐'),
-          h('div',{style:S.pmInfo},h('div',{style:{...S.pmName,color:'#F5C518'}},'Lucky Կ. Ք.'),h('div',{style:S.pmDesc},'Հ.: '+(cust?cust.pts.toLocaleString():0)+' ⭐')),
-          h('div',{style:S.pmArr},'›')
-        ),
-        h('div',{style:{...S.pmOpt,cursor:'pointer'},onClick:payIDram},
-          h('div',{style:{...S.pmIcon,background:'rgba(106,27,154,0.15)'}},'📱'),
-          h('div',{style:S.pmInfo},h('div',{style:{...S.pmName,color:'#CE93D8'}},'iDram'),h('div',{style:S.pmDesc},'Վճարել iDram-ով')),
-          h('div',{style:S.pmArr},'›')
-        ),
-        h('div',{style:{...S.pmOpt,cursor:'pointer'},onClick:payBank},
-          h('div',{style:{...S.pmIcon,background:'rgba(13,71,161,0.15)'}},'💳'),
-          h('div',{style:S.pmInfo},h('div',{style:{...S.pmName,color:'#90CAF9'}},'Բանկային քարտ'),h('div',{style:S.pmDesc},'Contactless / Chip')),
-          h('div',{style:S.pmArr},'›')
-        ),
-        h('button',{style:{...S.btnBack,width:'auto',padding:'9px 28px'},onClick:()=>go('scan')},'← Հ.')
-      )
-    );
-
-  const renderWait = (icon,title,desc,barColor,showMsg) =>
-    h('div',{style:{...S.screen}},
-      h('div',{style:S.waitWrap},
-        h('div',{style:{...S.waitIcon}},[icon]),
-        h('div',{style:S.waitTitle},title),
-        h('div',{style:S.waitDesc},desc),
-        h('div',{style:S.progWrap},h('div',{style:{...S.progFill,width:progress+'%',background:barColor}})),
-        showMsg && h('div',{style:{fontSize:'12px',color:'rgba(255,255,255,0.35)'}},progMsg)
-      )
-    );
-
-  const renderSuccess = () => {
-    if(!successData) return null;
-    const {t,earn,pname,items,custName,custPts} = successData;
-    return h('div',{style:{...S.screen}},
-      h('div',{style:S.sucWrap},
-        h('div',{style:S.sucIcon},'✅'),
-      h('div',{style:S.sucTitle},'Հասատված է!'),
-        h('div',{style:S.sucSub},custName?custName+', Շնորհակալություն գնումների համար!'+(earn?' +'+earn+' ⭐':'') ),
-        h('div',{style:S.rcptPaper},
-          h('div',{style:S.rpHdr},
-            h('div',{style:{fontSize:'14px',fontWeight:900,color:'#1A1A2E'}},'⭐ Lucky Supermarket'),
-            h('div',{style:{fontSize:'11px',color:'#9E9E9E',marginTop:'2px'}},new Date().toLocaleString('hy-AM')+' · '+pname)
-          ),
-          ...items.map((it,i)=>h('div',{key:i,style:S.rpItem},h('span',{},it.icon+' '+it.name+' ×'+it.q),h('span',{},(it.price*it.q).toLocaleString()+' ֏'))),
-          h('div',{style:S.rpTotal},h('span',{},'Ընդհանուր'),h('span',{},t.toLocaleString()+' ֏')),
-          earn>0 && h('div',{style:S.rpPts},'⭐ +'+earn+' բունուս ⭐: '+custPts.toLocaleString())
-        ),
-        h('button',{style:{...S.btnGold,padding:'13px 36px',borderRadius:'50px'},onClick:doReset},'🏠 Փակել'),
-        h('div',{style:S.sucCd},cdNum>0?cdNum+'Անցնել սկիզբ':'')
-      )
-    );
-  };
-
-  const renderError = () => {
-    if(!err) return null;
-    return h('div',{style:S.errOv},
-      h('div',{style:S.errBox},
-        h('div',{style:S.errIco},err.icon),
-        h('div',{style:S.errTtl},err.title),
-        h('div',{style:S.errMsg},err.msg.split('\n').map((l,i)=>h('span',{key:i},l,h('br')))),
-        err.mgr && h('div',{style:S.errMgrHint},h('span',{},'👔'),h('span',{},'Մուտքագրեք կոդը')),
-        err.mgr && h('div',{style:S.pinRow},
-          [0,1,2,3].map(i=>h('input',{
-            key:i,id:'pin'+i,style:S.pinInp,maxLength:1,type:'password',
-            value:pin[i],
-            onChange:(e)=>{
-              const v=[...pin];v[i]=e.target.value;setPin(v);
-              if(e.target.value && i<3) setTimeout(()=>document.getElementById('pin'+(i+1))?.focus(),10);
-              if(i===3&&e.target.value){ const np=[...v];np[3]=e.target.value; if(np.join('')===MGR_PIN){setErr(null);setPin(['','','','']);}else{setPin(['','','','']);} }
-            }
-          }))
-        ),
-        err.mgr
-          ? h('button',{style:S.btnRed,onClick:checkPin},'🔑 PIN → Փակել')
-          : h('button',{style:S.btnCloseSimple,onClick:closeError},'✕ Փակել')
-      )
-    );
-  };
-
-  return h('div',{style:S.app},
-    h('style',{},`
-      @keyframes laserMove{0%,100%{top:15%}50%{top:80%}}
-    `),
-    renderScreen(),
-    renderError()
-  );
+  applyLang();
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+function applyLang() {
+  const translate = (id, key) => { const el = document.getElementById(id); if(el) el.textContent = t(key); };
+  document.getElementById('logo-sub').textContent = t('logoSub');
+  document.getElementById('q-title').textContent = t('qTitle');
+  document.getElementById('q-sub').textContent = t('qSub');
+  document.getElementById('btn-yes').textContent = t('btnYes');
+  document.getElementById('btn-no').textContent = t('btnNo');
+  document.getElementById('scan-card-hint').textContent = t('scanCardHint');
+  document.getElementById('np-display').textContent = npValue ? npValue.replace(/(.{4})/g,'$1 ').trim() : t('npPlaceholder');
+  document.getElementById('btn-back-1').textContent = t('btnBack');
+  document.getElementById('btn-continue').textContent = t('btnContinue');
+  document.getElementById('btn-back-2').textContent = t('btnBack');
+  document.getElementById('scan-label').textContent = t('scanLabel');
+  document.getElementById('barcode-input').placeholder = t('bcPlaceholder');
+  document.getElementById('empty-label').textContent = t('emptyLabel');
+  document.getElementById('receipt-lbl').textContent = t('receiptLbl');
+  document.getElementById('total-lbl').textContent = t('totalLbl');
+  document.getElementById('finish-btn').textContent = t('btnFinish');
+  document.getElementById('btn-cancel').textContent = t('btnCancel');
+  document.getElementById('pay-title').textContent = t('payTitle');
+  document.getElementById('pay-sub').textContent = t('paySub');
+  document.getElementById('pm-lucky-name').textContent = t('pmLuckyName');
+  document.getElementById('pm-idram-desc').textContent = t('pmIdramDesc');
+  document.getElementById('pm-card-name').textContent = t('pmCardName');
+  document.getElementById('pm-card-desc').textContent = t('pmCardDesc');
+  document.getElementById('pos-wait-title').textContent = t('posWaitTitle');
+  document.getElementById('pos-wait-desc').textContent = t('posWaitDesc');
+  document.getElementById('idram-title').textContent = t('idramTitle');
+  document.getElementById('idram-desc').textContent = t('idramDesc');
+  document.getElementById('success-title').textContent = t('successTitle');
+  document.getElementById('btn-home').textContent = t('btnHome');
+  document.getElementById('btn-back-pay').textContent = t('btnBack');
+  // Update promo text
+  document.querySelectorAll('[data-en]').forEach(el => {
+    el.textContent = el.getAttribute('data-'+lang) || el.getAttribute('data-en');
+  });
+  // Update customer info if showing
+  if(currentCustomer) renderCustomerInfo();
+  renderCart();
+}
+
+// ═══════════════════════════════════════════════
+// PROMO SLIDER
+// ═══════════════════════════════════════════════
+setInterval(function() {
+  promoIndex = (promoIndex + 1) % 4;
+  updatePromo();
+}, 3500);
+
+function updatePromo() {
+  document.querySelectorAll('.promo-slide').forEach((s,i) => s.classList.toggle('active', i===promoIndex));
+  document.querySelectorAll('.promo-dot').forEach((d,i) => d.classList.toggle('active', i===promoIndex));
+}
+
+function goPromo(i) { promoIndex = i; updatePromo(); }
+
+// ═══════════════════════════════════════════════
+// SCREEN NAVIGATION
+// ═══════════════════════════════════════════════
+function goScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id === 'scan-screen') setTimeout(() => { const inp = document.getElementById('barcode-input'); if(inp) inp.focus(); }, 300);
+}
+
+// ═══════════════════════════════════════════════
+// NUMPAD
+// ═══════════════════════════════════════════════
+(function buildNumpad() {
+  const g = document.getElementById('numpad-grid');
+  ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => {
+    const d = document.createElement('div');
+    d.className = 'numpad-key' + (k==='⌫'?' key-del':k==='✓'?' key-ok':'');
+    d.textContent = k;
+    d.onclick = () => handleNumpad(k);
+    g.appendChild(d);
+  });
+})();
+
+function handleNumpad(k) {
+  if(k === '⌫') { npValue = npValue.slice(0,-1); }
+  else if(k === '✓') { verifyCard(); return; }
+  else if(npValue.length < 12) { npValue += k; }
+  const disp = document.getElementById('np-display');
+  const cardNum = document.getElementById('card-number-display');
+  if(npValue) {
+    const formatted = npValue.replace(/(.{4})/g,'$1 ').trim();
+    disp.textContent = formatted;
+    disp.classList.add('has-value');
+    cardNum.textContent = formatted;
+  } else {
+    disp.textContent = t('npPlaceholder');
+    disp.classList.remove('has-value');
+    cardNum.textContent = '• • • •   • • • •';
+  }
+}
+
+// ═══════════════════════════════════════════════
+// VERIFY CARD
+// ═══════════════════════════════════════════════
+function verifyCard() {
+  const bc = npValue.replace(/\s/g,'');
+  if(!bc) { showError('empty_input'); return; }
+  const c = customers.find(x => x.bc === bc);
+  if(!c) { showError('card_not_found', bc); return; }
+  currentCustomer = c;
+  renderCustomerInfo();
+  goScreen('customer-info-screen');
+}
+
+function renderCustomerInfo() {
+  const c = currentCustomer;
+  if(!c) return;
+  const tierEmoji = TIER_EMOJI[c.tier] || '⭐';
+  const tierName = (TIER_DISPLAY[lang] || TIER_DISPLAY.en)[c.tier] || c.tier;
+  document.getElementById('cust-tier-badge').textContent = tierEmoji + ' ' + tierName;
+  document.getElementById('cust-avatar').textContent = tierEmoji;
+  document.getElementById('cust-name').textContent = c.name;
+  document.getElementById('cust-id-label').textContent = c.id + ' · Lucky Member';
+  document.getElementById('cust-pts-label').textContent = c.pts.toLocaleString() + ' ' + t('ptsLabel');
+  document.getElementById('cust-pts-value').textContent = (c.pts * 10).toLocaleString() + ' AMD';
+  document.getElementById('cust-info-grid').innerHTML =
+    '<div class="info-cell"><div class="label">' + t('phone') + '</div><div class="value">' + (c.phone||'—') + '</div></div>' +
+    '<div class="info-cell"><div class="label">ID</div><div class="value">' + c.id + '</div></div>' +
+    '<div class="info-cell"><div class="label">' + t('joined') + '</div><div class="value">' + (c.joined||'—') + '</div></div>' +
+    '<div class="info-cell"><div class="label">' + t('points') + '</div><div class="value" style="color:#2E7D32">' + c.pts.toLocaleString() + ' ⭐</div></div>';
+}
+
+// ═══════════════════════════════════════════════
+// SHOPPING
+// ═══════════════════════════════════════════════
+function startShopping() {
+  cart = [];
+  document.getElementById('scan-cust-name').textContent = '👤 ' + (currentCustomer ? currentCustomer.name : '—');
+  renderCart();
+  goScreen('scan-screen');
+}
+
+function addItem() {
+  const inp = document.getElementById('barcode-input');
+  const bc = inp.value.trim();
+  if(!bc) return;
+  const prod = PRODUCTS.find(p => p.bc === bc);
+  if(!prod) { showError('product_not_found', bc); inp.value = ''; inp.focus(); return; }
+  const existing = cart.find(i => i.bc === prod.bc);
+  if(existing) existing.qty++;
+  else cart.push({bc:prod.bc, name:prod.name, icon:prod.icon, price:prod.price, qty:1});
+  inp.value = '';
+  renderCart();
+  inp.focus();
+}
+
+function changeQty(bc, delta) {
+  const item = cart.find(i => i.bc === bc);
+  if(!item) return;
+  item.qty += delta;
+  if(item.qty <= 0) cart = cart.filter(i => i.bc !== bc);
+  renderCart();
+}
+
+function removeItem(bc) {
+  cart = cart.filter(i => i.bc !== bc);
+  renderCart();
+}
+
+function getTotal() { return cart.reduce((a,c) => a + c.price * c.qty, 0); }
+
+function renderCart() {
+  const list = document.getElementById('items-list');
+  const total = getTotal();
+  document.getElementById('total-amount').textContent = total.toLocaleString() + ' AMD';
+  document.getElementById('finish-btn').disabled = cart.length === 0;
+
+  if(!cart.length) {
+    list.innerHTML = '<div class="empty-cart"><div class="empty-cart-icon">🛒</div><div id="empty-label" style="font-size:14px">' + t('emptyLabel') + '</div></div>';
+    document.getElementById('receipt-panel').innerHTML = '<div class="receipt-title">' + t('receiptLbl') + '</div>';
+    return;
+  }
+
+  list.innerHTML = cart.map(it =>
+    '<div class="item-card">' +
+      '<div class="item-icon">' + it.icon + '</div>' +
+      '<div class="item-info"><div class="item-name">' + it.name + '</div><div class="item-barcode">' + it.bc + '</div></div>' +
+      '<div class="qty-control">' +
+        '<button class="qty-btn" onclick="changeQty(\'' + it.bc + '\',-1)">−</button>' +
+        '<span class="qty-number">' + it.qty + '</span>' +
+        '<button class="qty-btn" onclick="changeQty(\'' + it.bc + '\',1)">+</button>' +
+      '</div>' +
+      '<div class="item-price">' + (it.price * it.qty).toLocaleString() + ' AMD</div>' +
+      '<div class="item-delete" onclick="removeItem(\'' + it.bc + '\')">×</div>' +
+    '</div>'
+  ).join('');
+
+  const rcpt = document.getElementById('receipt-panel');
+  rcpt.innerHTML = '<div class="receipt-title">' + t('receiptLbl') + '</div>' +
+    cart.map(it => '<div class="receipt-item"><span>' + it.icon + ' ×' + it.qty + '</span><span>' + (it.price*it.qty).toLocaleString() + '</span></div>').join('') +
+    '<div class="receipt-divider"></div><div class="receipt-total"><span>' + t('totalLbl') + '</span><span>' + total.toLocaleString() + ' AMD</span></div>';
+}
+
+function cancelTransaction() {
+  if(!cart.length || confirm(t('cancelConfirm'))) resetAll();
+}
+
+// ═══════════════════════════════════════════════
+// PAYMENT
+// ═══════════════════════════════════════════════
+function goPayment() {
+  const total = getTotal();
+  document.getElementById('pay-amount').textContent = total.toLocaleString() + ' AMD';
+  document.getElementById('pm-lucky-desc').textContent =
+    (lang==='ru'?'Доступно: ':'Available: ') + (currentCustomer ? currentCustomer.pts.toLocaleString() : 0) + ' ⭐';
+  goScreen('payment-screen');
+}
+
+function payWithCard() {
+  paymentMethod = 'card';
+  runProgress('pos-wait-screen', 'pos-progress', T[lang].progMsgs, 'pos-progress-label', completePayment);
+}
+
+function payWithIDram() {
+  paymentMethod = 'idram';
+  runProgress('idram-wait-screen', 'idram-progress', [], null, completePayment);
+}
+
+function payWithLucky() {
+  const total = getTotal();
+  const needed = Math.ceil(total / 10);
+  if(!currentCustomer || currentCustomer.pts < needed) {
+    showError('not_enough_points', null,
+      (lang==='ru'?'Нужно: ':'Need: ') + needed + ' ⭐, ' +
+      (lang==='ru'?'у вас: ':'you have: ') + (currentCustomer?currentCustomer.pts:0) + ' ⭐');
+    return;
+  }
+  customers = customers.map(c => c.bc === currentCustomer.bc ? {...c, pts: c.pts - needed} : c);
+  currentCustomer = {...currentCustomer, pts: currentCustomer.pts - needed};
+  saveCustomers();
+  paymentMethod = 'lucky';
+  completePayment();
+}
+
+function runProgress(screenId, barId, msgs, labelId, onComplete) {
+  goScreen(screenId);
+  let pct = 0;
+  if(progressTimer) clearInterval(progressTimer);
+  progressTimer = setInterval(() => {
+    pct = Math.min(pct + Math.random()*9+4, 100);
+    document.getElementById(barId).style.width = pct + '%';
+    if(labelId && msgs.length) {
+      document.getElementById(labelId).textContent = msgs[Math.min(Math.floor(pct/25), msgs.length-1)];
+    }
+    if(pct >= 100) { clearInterval(progressTimer); setTimeout(onComplete, 600); }
+  }, 220);
+}
+
+function completePayment() {
+  const total = getTotal();
+  const earned = paymentMethod !== 'lucky' ? Math.floor(total / 10) : 0;
+  const pname = {card: lang==='ru'?'Банковская карта':'Bank Card', idram:'iDram', lucky:'Lucky ⭐'}[paymentMethod] || '—';
+
+  if(currentCustomer && earned) {
+    customers = customers.map(c => c.bc === currentCustomer.bc ? {...c, pts: c.pts + earned} : c);
+    currentCustomer = {...currentCustomer, pts: currentCustomer.pts + earned};
+    saveCustomers();
+  }
+
+  document.getElementById('success-title').textContent = t('successTitle');
+  document.getElementById('success-sub').textContent = (currentCustomer ? currentCustomer.name + ' — ' : '') + t('successSub');
+
+  const paper = document.getElementById('success-receipt');
+  paper.innerHTML =
+    '<div class="receipt-paper-header">' +
+      '<h3>⭐ Lucky Supermarket</h3>' +
+      '<p>' + new Date().toLocaleString(lang==='ru'?'ru-RU':'en-US') + ' · ' + pname + '</p>' +
+    '</div>' +
+    cart.map(it => '<div class="receipt-paper-item"><span>' + it.icon + ' ' + it.name + ' ×' + it.qty + '</span><span>' + (it.price*it.qty).toLocaleString() + ' AMD</span></div>').join('') +
+    '<div class="receipt-paper-total"><span>' + t('totalLbl') + '</span><span>' + total.toLocaleString() + ' AMD</span></div>' +
+    (earned > 0 ? '<div class="receipt-points-earned">⭐ +' + earned + ' ' + t('pointsEarned') + ' · ' + t('yourPoints') + ': ' + (currentCustomer?currentCustomer.pts.toLocaleString():0) + '</div>' : '');
+
+  goScreen('success-screen');
+
+  let cd = 10;
+  if(countdownTimer) clearInterval(countdownTimer);
+  document.getElementById('success-countdown').textContent = cd + ' ' + t('secLeft');
+  countdownTimer = setInterval(() => {
+    cd--;
+    document.getElementById('success-countdown').textContent = cd + ' ' + t('secLeft');
+    if(cd <= 0) { clearInterval(countdownTimer); resetAll(); }
+  }, 1000);
+}
+
+// ═══════════════════════════════════════════════
+// ERROR
+// ═══════════════════════════════════════════════
+function showError(code, extra, customMsg) {
+  const errs = T[lang].errors;
+  const cfg = errs[code] || {icon:'⚠️',title:'Error',msg:'Please call the manager.',mgr:true};
+  document.getElementById('error-icon').textContent = cfg.icon;
+  document.getElementById('error-title').textContent = cfg.title + (extra ? ' (' + extra + ')' : '');
+  document.getElementById('error-message').innerHTML = (customMsg || cfg.msg).replace(/\n/g,'<br>');
+  document.getElementById('error-manager-hint').style.display = cfg.mgr ? 'flex' : 'none';
+  document.getElementById('error-mgr-text').textContent = t('errMgrText');
+  document.getElementById('pin-inputs').style.display = cfg.mgr ? 'flex' : 'none';
+  if(cfg.mgr) document.querySelectorAll('.pin-input').forEach(p => { p.value = ''; p.style.borderColor = ''; });
+  document.getElementById('error-action').innerHTML = cfg.mgr
+    ? '<button class="btn-error-close" onclick="verifyPin(true)">' + t('errPinBtn') + '</button>'
+    : '<button class="btn-error-simple" onclick="closeError()">' + t('errCloseBtn') + '</button>';
+  document.getElementById('error-overlay').classList.add('visible');
+  if(cfg.mgr) setTimeout(() => document.getElementById('pin0')?.focus(), 100);
+}
+
+function closeError() {
+  document.getElementById('error-overlay').classList.remove('visible');
+  document.querySelectorAll('.pin-input').forEach(p => { p.value = ''; });
+}
+
+function pinTyped(i) {
+  const inputs = document.querySelectorAll('.pin-input');
+  if(inputs[i].value && i < 3) inputs[i+1].focus();
+}
+
+function verifyPin(force) {
+  const val = Array.from(document.querySelectorAll('.pin-input')).map(p => p.value).join('');
+  if(val.length < 4 && !force) return;
+  if(val === MANAGER_PIN) { closeError(); }
+  else {
+    document.querySelectorAll('.pin-input').forEach(p => { p.classList.add('wrong'); setTimeout(() => { p.classList.remove('wrong'); p.value = ''; }, 400); });
+    setTimeout(() => document.getElementById('pin0')?.focus(), 450);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════════
+function resetAll() {
+  if(countdownTimer) clearInterval(countdownTimer);
+  if(progressTimer) clearInterval(progressTimer);
+  currentCustomer = null;
+  cart = [];
+  npValue = '';
+  paymentMethod = '';
+  document.getElementById('np-display').textContent = t('npPlaceholder');
+  document.getElementById('np-display').classList.remove('has-value');
+  document.getElementById('card-number-display').textContent = '• • • •   • • • •';
+  document.getElementById('barcode-input').value = '';
+  document.getElementById('success-countdown').textContent = '';
+  document.getElementById('pos-progress').style.width = '0%';
+  document.getElementById('idram-progress').style.width = '0%';
+  goScreen('welcome-screen');
+}
+
+// keyboard support
+document.addEventListener('keydown', e => {
+  const active = document.querySelector('.screen.active');
+  if(!active) return;
+  if(active.id === 'scan-card-screen') {
+    if(/^\d$/.test(e.key)) handleNumpad(e.key);
+    else if(e.key === 'Backspace') handleNumpad('⌫');
+    else if(e.key === 'Enter') handleNumpad('✓');
+  }
+});
 </script>
 </body>
 </html>
